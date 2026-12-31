@@ -21,33 +21,24 @@ build:
 	@echo "--> Building base image"
 	docker build -t alfred4django_app -f docker/app/Dockerfile .
 	@echo "--> Building Compose"
-	docker-compose build
+	docker compose build
 
 build-no-cache:
 	@echo "--> Building base image"
 	docker build -t alfred4django_app -f docker/app/Dockerfile . --no-cache
 	@echo "--> Building Compose"
-	docker-compose build
+	docker compose build
 
 test:
 	@echo "--> Testing on Docker."
-	docker-compose run app pytest $(path) -s --cov-report term-missing --cov-fail-under 100
+	docker compose run app pytest $(path) -s --cov-report term-missing --cov-fail-under 100
 
 bash:
-	docker-compose run app bash
+	docker compose run app bash
 
-delete-requirements:
-	@echo "--> Deleting old requirements files"
-	cd requirements && \
-	rm -f dev.txt && \
-	rm -f test.txt
-
-compile-requirements: delete-requirements
-	@echo "--> Compiling requirements"
-	docker-compose run app bash -c	" \
-	cd requirements && \
-	pip-compile dev.in && \
-	pip-compile test.in "
+compile-requirements: ## upgrade and re-lock requirements (needs uv)
+	uv pip compile --no-header -U -p 3.13 requirements/dev.in -o requirements/dev.txt
+	uv pip compile --no-header -U -p 3.13 requirements/test.in -o requirements/test.txt
 
 clean-build: ## remove build artifacts
 	rm -fr build/
